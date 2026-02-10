@@ -1,4 +1,4 @@
-const apiKeyInput = document.getElementById('api-key');
+const captionStyleSelect = document.getElementById('caption-style');
 const imageUpload = document.getElementById('image-upload');
 const imagePreview = document.getElementById('image-preview');
 const previewSection = document.getElementById('preview-section');
@@ -10,21 +10,6 @@ const loading = document.getElementById('loading');
 let selectedFile = null;
 let imageBase64 = null;
 
-// Load API key from localStorage if available
-window.addEventListener('DOMContentLoaded', () => {
-    const savedKey = localStorage.getItem('gemini-api-key');
-    if (savedKey) {
-        apiKeyInput.value = savedKey;
-    }
-});
-
-// Save API key to localStorage when changed
-apiKeyInput.addEventListener('change', () => {
-    if (apiKeyInput.value) {
-        localStorage.setItem('gemini-api-key', apiKeyInput.value);
-    }
-});
-
 imageUpload.addEventListener('change', (event) => {
     const file = event.target.files[0];
     if (file) {
@@ -34,7 +19,7 @@ imageUpload.addEventListener('change', (event) => {
             imageBase64 = e.target.result;
             imagePreview.src = e.target.result;
             previewSection.classList.remove('hidden');
-            updateGenerateButtonState();
+            generateBtn.disabled = false;
         };
         reader.readAsDataURL(file);
     } else {
@@ -42,17 +27,13 @@ imageUpload.addEventListener('change', (event) => {
         imageBase64 = null;
         previewSection.classList.add('hidden');
         captionSection.classList.add('hidden');
-        updateGenerateButtonState();
+        generateBtn.disabled = true;
     }
 });
 
-function updateGenerateButtonState() {
-    generateBtn.disabled = !selectedFile || !apiKeyInput.value;
-}
-
 generateBtn.addEventListener('click', async () => {
-    if (!selectedFile || !apiKeyInput.value) {
-        captionOutput.textContent = 'Please upload an image and enter your API key.';
+    if (!selectedFile || !imageBase64) {
+        captionOutput.textContent = 'Please upload an image first.';
         captionSection.classList.remove('hidden');
         return;
     }
@@ -61,51 +42,37 @@ generateBtn.addEventListener('click', async () => {
     generateBtn.disabled = true;
 
     try {
-        // Convert base64 to base64 string without the data URL prefix
+        const style = captionStyleSelect.value;
         const base64String = imageBase64.split(',')[1];
         
         // Get image type from the file
         const imageType = selectedFile.type || 'image/jpeg';
         
-        const requestBody = {
-            contents: [
-                {
-                    parts: [
-                        {
-                            text: "Generate a descriptive and engaging caption for this image in 1-2 sentences."
-                        },
-                        {
-                            inline_data: {
-                                mime_type: imageType,
-                                data: base64String
-                            }
-                        }
-                    ]
-                }
-            ]
-        };
-
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKeyInput.value}`, {
+        const response = await fetch('/api/generate-caption', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify(requestBody)
+            body: JSON.stringify({
+                image: base64String,
+                mimeType: imageType,
+                style: style
+            })
         });
 
         if (!response.ok) {
             const error = await response.json();
-            throw new Error(error.error?.message || `API request failed: ${response.status}`);
+            throw new Error(error.error || `Server error: ${response.status}`);
         }
 
         const result = await response.json();
-        const caption = result.candidates?.[0]?.content?.parts?.[0]?.text || 'No caption generated';
+        const caption = result.caption || 'No caption generated';
 
         captionOutput.textContent = caption;
         captionSection.classList.remove('hidden');
     } catch (error) {
         console.error('Error generating caption:', error);
-        captionOutput.textContent = `Error: ${error.message || 'Failed to generate caption. Please check your API key and try again.'}`;
+        captionOutput.textContent = `Error: ${error.message || 'Failed to generate caption. Please try again.'}`;
         captionSection.classList.remove('hidden');
     } finally {
         loading.classList.add('hidden');
