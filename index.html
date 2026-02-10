@@ -19,6 +19,12 @@
     </header>
     <main class="flex-grow container mx-auto px-4 py-8">
         <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-6">
+            <div class="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <label for="api-key" class="block text-sm font-medium text-gray-700 mb-2">Google Gemini API Key</label>
+                <input type="password" id="api-key" placeholder="Enter your free Gemini API key" 
+                    class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 mb-2">
+                <p class="text-xs text-gray-600">Get your free API key at <a href="https://ai.google.dev" class="text-blue-600 hover:underline" target="_blank">ai.google.dev</a> (no credit card needed)</p>
+            </div>
             <div class="mb-6">
                 <label for="image-upload" class="block text-lg font-medium text-gray-700 mb-2">Upload Your Image</label>
                 <input type="file" id="image-upload" accept="image/*"
